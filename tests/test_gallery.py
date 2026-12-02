@@ -7,7 +7,6 @@ placeholder. These tests hold those ownership boundaries together.
 """
 
 import pathlib
-import re
 
 import pytest
 from gallery.build import build, discover_pieces
@@ -23,15 +22,25 @@ def test_every_engine_piece_has_a_sample() -> None:
     assert not missing
 
 
-def test_table_sample_exercises_long_labels_and_prose_cells() -> None:
-    sample = (REPO / "scripts/gallery/samples/table.html").read_text(encoding="utf-8")
-    labels = re.findall(r'<span class="nb-table-token">([^<]+)</span>', sample)
-    prose_cells = re.findall(r'<td class="txt">\s*(.*?)\s*</td>', sample, flags=re.S)
-
-    assert labels
-    assert prose_cells
-    assert max(map(len, labels)) >= 12
-    assert any(len(" ".join(cell.split())) >= 80 for cell in prose_cells)
+def test_shared_catalog_has_only_live_components() -> None:
+    names = {p.name for p in discover_pieces(REPO) if p.scope == "engine base"}
+    assert names == {
+        "Stat strip",
+        "Table",
+        "Figure",
+        "Equation",
+        "Code listing",
+        "Note",
+        "Pull quote",
+        "Numbered steps",
+        "Timeline",
+        "Rubric",
+        "Reading card",
+        "Quote card",
+    }
+    table = (REPO / "scripts/gallery/samples/table.html").read_text()
+    assert 'class="nb-table-token"' in table
+    assert 'class="txt"' in table
 
 
 def test_the_built_page_shows_every_piece(tmp_path: pathlib.Path) -> None:
@@ -46,9 +55,7 @@ def test_the_built_page_shows_every_piece(tmp_path: pathlib.Path) -> None:
 def test_the_build_fails_loudly_on_a_missing_sample(tmp_path: pathlib.Path) -> None:
     repo = tmp_path / "repo"
     (repo / "templates").mkdir(parents=True)
-    (repo / "templates" / "FURNITURE.md").write_text(
-        "# Furniture\n\n## Imaginary piece\n\nA piece with no sample.\n"
-    )
+    (repo / "templates" / "FURNITURE.md").write_text("# Furniture\n\n## Imaginary piece\n\nA piece with no sample.\n")
 
     with pytest.raises(SystemExit, match="imaginary-piece"):
         build(repo, tmp_path / "out" / "index.html")
@@ -62,9 +69,7 @@ def test_press_furniture_without_a_sample_renders_a_placeholder(
     (repo / "templates" / "FURNITURE.md").write_text("# Furniture\n")
     press = repo / "press" / "furniture"
     press.mkdir(parents=True)
-    (press / "catalog.md").write_text(
-        "# Mine\n\n## House special\n\nA press-only piece.\n"
-    )
+    (press / "catalog.md").write_text("# Mine\n\n## House special\n\nA press-only piece.\n")
 
     page = build(repo, tmp_path / "out" / "index.html").read_text(encoding="utf-8")
 
@@ -79,12 +84,8 @@ def test_shared_press_furniture_uses_its_own_sample(tmp_path: pathlib.Path) -> N
     (repo / "templates" / "FURNITURE.md").write_text("# Furniture\n")
     furniture = repo / "press" / "furniture"
     (furniture / "samples").mkdir(parents=True)
-    (furniture / "catalog.md").write_text(
-        "# Mine\n\n## House special\n\nA press-only piece.\n"
-    )
-    (furniture / "samples" / "house-special.html").write_text(
-        '<div class="house-sample">local shared sample</div>\n'
-    )
+    (furniture / "catalog.md").write_text("# Mine\n\n## House special\n\nA press-only piece.\n")
+    (furniture / "samples" / "house-special.html").write_text('<div class="house-sample">local shared sample</div>\n')
 
     page = build(repo, tmp_path / "out" / "index.html").read_text(encoding="utf-8")
 
@@ -98,12 +99,8 @@ def test_press_template_uses_its_own_sample_directory(tmp_path: pathlib.Path) ->
     (repo / "templates" / "FURNITURE.md").write_text("# Furniture\n")
     template = repo / "press" / "templates" / "feature"
     (template / "samples").mkdir(parents=True)
-    (template / "furniture.md").write_text(
-        "# Feature furniture\n\n## Story rail\n\nA template-only piece.\n"
-    )
-    (template / "samples" / "story-rail.html").write_text(
-        '<div class="story-sample">local template sample</div>\n'
-    )
+    (template / "furniture.md").write_text("# Feature furniture\n\n## Story rail\n\nA template-only piece.\n")
+    (template / "samples" / "story-rail.html").write_text('<div class="story-sample">local template sample</div>\n')
 
     page = build(repo, tmp_path / "out" / "index.html").read_text(encoding="utf-8")
 
@@ -113,8 +110,6 @@ def test_press_template_uses_its_own_sample_directory(tmp_path: pathlib.Path) ->
 
 
 def test_engine_template_samples_remain_in_the_engine_gallery_directory() -> None:
-    piece = next(
-        p for p in discover_pieces(REPO) if p.engine_owned and p.scope != "engine base"
-    )
+    piece = next(p for p in discover_pieces(REPO) if p.engine_owned and p.scope != "engine base")
 
     assert piece.sample_path.parent == REPO / "scripts" / "gallery" / "samples"

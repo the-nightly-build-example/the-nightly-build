@@ -2,51 +2,47 @@
 
 ## Setup cannot create or configure the fork
 
-Confirm the current assistant is connected to the intended GitHub account and
-repository. Without `gh`, `nb setup` lists the settings it could not make under
-"Still to do" with a URL for each; make them in the browser and re-run it. Do
-not paste a token into chat.
+Verify the assistant is connected to the fork's owner GitHub account and
+repository. Without `gh`, `./nb setup` cannot read or change Pages or Actions
+settings and lists both under "Still to do" with direct links, even if already
+enabled. Apply any missing settings in GitHub directly. Never paste a GitHub
+token into chat.
 
-## The first article's check reports an unknown series
+## First article check reports an unknown series
 
-The check reads the press from remote `main`. If `press/` exists in the checkout
-but was never pushed, because the push was refused or setup predates the push,
-get that commit onto `main`, then close and reopen the pull request so the check
-runs again.
+Validation reads `press/` from remote `main`. If `press/` exists locally but was
+never pushed, push that commit to `main`, then close and reopen the PR to re-run
+the check.
 
-## Article PR checks never register
+## Article PR checks never start
 
-If an Article PR sits with no `validate` check and never merges, the fork's
-workflows are probably disabled: forks start that way, and GitHub runs no
-Actions until they are enabled. Enable workflows from the fork's Actions tab (or
-re-run `nb setup`, which enables them when it can), then close and reopen the
-stalled PR so the check triggers.
+Forks start with GitHub Actions disabled. Enable workflows in the fork's
+**Actions** tab (or rerun `./nb setup` with `gh`), then close and reopen the
+stalled PR to trigger `validate`.
 
-## The schedule starts but produces no work
+## Schedule runs but produces no work
 
-Run `nb duty` in the scheduled checkout and read its idle reasons. Confirm the
-runtime has current `main`, can fetch `origin/library`, and has a non-manual,
-non-paused series due on the current UTC day. `cadence: manual` is supposed to
-remain idle; Dispatches never appears as due. A fresh paper's News Brief and
-Feature are due every day, so an empty due list on a fresh paper means the
-checkout is not reading the scaffolded `press/`.
+Run `./nb duty` in the scheduled checkout and inspect its idle reasons. A series
+produces no due work when it is paused, does not run on the current UTC weekday,
+already has an article dated today (UTC), or uses `cadence: manual`.
 
 ## Research cannot reach sources
 
-Test outbound access inside the scheduled environment. Changing access in the
-setup chat or local machine does not change the schedule. Enable the provider's
-network capability for that runtime, then rerun the failed test step.
+Test outbound web access inside the scheduled runtime itself. Network access in
+your local terminal or interactive chat does not apply to a hosted scheduler.
+Enable outbound network access in the provider's scheduled-task settings and
+retest.
 
-## The run cannot push or open a PR
+## Run cannot push or open a PR
 
-Verify the scheduled identity can push a generated branch and create a PR
-against `library`. Provider-hosted schedulers may need separate repository app
-permissions. A runtime authenticated with a GitHub Actions `GITHUB_TOKEN` also
-cannot trigger the `validate` check on PRs it opens. Scheduled runtimes need an
-identity whose PRs run checks.
+Confirm the scheduled identity has permission to push branches and open PRs
+against `library`, GitHub Actions are enabled on the fork, and its PRs trigger
+`validate`. Hosted schedulers may require separate GitHub app repository
+permissions.
 
-## Verification works locally but fails on schedule
+## Local checks pass, scheduled task fails
 
-The local run proved the wrong boundary. Trigger the non-publishing smoke check
-in the exact scheduled environment, then fix its first failed requirement and
-resume there.
+Local and hosted environments often differ in credentials, tools, and network
+rules. Inspect the scheduled task's run log, then run the
+[scheduled runtime smoke test](../guides/operate/verify-scheduled-runtime.md) in
+that exact environment.

@@ -1,72 +1,49 @@
 # Schedule publication
 
-The setup assistant and the scheduled runtime may be different products. Audit
-the scheduled environment independently: it is the one that must check out the
-paper, browse sources, push a branch, and open a PR while nobody is present.
+Set up a recurring task to publish articles automatically on each series's
+cadence.
 
-## Runtime requirements
+## 1. Choose a scheduler
 
-The scheduled runtime needs:
+Supported schedulers:
 
-1. A schedule or on-demand trigger.
-2. Current `main` plus access to `origin/main` and `origin/library`.
-3. Outbound web access for research.
-4. Permission to push generated branches and open PRs against `library`.
-5. `uv` on `PATH`, or permission to install it.
-6. Non-interactive permission to use every required tool.
+- **[ChatGPT Work scheduled tasks](../../integrations/chatgpt-work.md#schedule-publication):**
+  connect GitHub with access to your fork, pick a daily time and timezone, and
+  choose automatic merge or draft-only PRs.
+- **[Claude Code Routines](https://code.claude.com/docs/en/routines):** create a
+  cloud routine connected to your fork with web access and required tools, then
+  use the prompt below.
 
-Every run begins with `nb sync`, then asks `nb duty` for the deterministic work
-list. One schedule can run the whole paper because series own their cadence.
-`cadence: manual` series never appear as due.
+Any scheduler must be able to update `main`, fetch `library`, browse the web,
+run `uv` and repository commands non-interactively, push branches, and open PRs
+against `library`.
 
-Choose a scheduler only after its actual unattended environment meets all six
-requirements. Verified runtimes and remaining candidates are listed in
-[Integrations](../../integrations/README.md).
+## 2. Use the repository entrypoint prompt
 
-A self-hosted GitHub Actions cron path is planned but not yet verified: a PR
-opened with the workflow's own `GITHUB_TOKEN` cannot trigger the required
-`validate` check, so that recipe needs a separately scoped token and an
-end-to-end test before this documentation can recommend it. Progress is tracked
-in
-[issue #148](https://github.com/the-nightly-build/the-nightly-build/issues/148).
+Keep the scheduler prompt short and point to the repository-owned workflow
+instead of copying steps into the scheduler:
 
-## Canonical prompt
+> Work in The Nightly Build repository `<owner>/<repo>`. Update the checkout to
+> the current remote `main` before reading anything. Read
+> `.agents/prompts/run-scheduled-publication.md` and follow it in this agent.
+> This paragraph is the entire assignment. If that file is missing from
+> up-to-date remote `main`, stop and report the missing repository entrypoint.
 
-Keep the external schedule prompt deliberately small:
+Choose **automatic publication** (clean Article PRs merge after checks pass) or
+**draft-only** (every Article PR waits for your review).
 
-> Work in The Nightly Build repository `<repo>`. Update the checkout to the
-> current remote `main` before reading anything; a stale clone may predate the
-> entrypoint. Read `.agents/prompts/run-scheduled-publication.md` and follow it
-> in this agent. This paragraph is the entire assignment. If that file is
-> missing from up-to-date remote `main`, stop and report the missing repository
-> entrypoint.
+Each scheduled run begins with `nb sync` and `nb duty`. One schedule serves the
+entire paper because every series declares its own cadence. Series with
+`cadence: manual` never run on a schedule.
 
-The repository owns the workflow. The scheduler owns only location and
-authority. The scheduled agent loads the orchestrator skill in the same context.
-It does not launch an orchestrator subagent. Replace prompts that restate
-commands, role sequences, validation rules, or branch mechanics because those
-copies drift.
+## 3. Monitor and troubleshoot
 
-## Verification prompt
+If a run stops, inspect the task log and the Article PR's `validate` check. See
+[Troubleshoot setup and scheduling](../../troubleshooting/setup-and-scheduling.md)
+or run the optional
+[scheduled runtime smoke test](./verify-scheduled-runtime.md) to diagnose a new
+provider environment without publishing.
 
-To test the exact scheduled environment without publishing, trigger an on-demand
-task with this assignment:
-
-> Work in The Nightly Build repository `<repo>`. Update the checkout to the
-> current remote `main` before reading anything; a stale clone may predate the
-> entrypoint. Read `.agents/prompts/verify-scheduled-runtime.md` and follow it
-> in this agent. This paragraph is the entire assignment. If that file is
-> missing from up-to-date remote `main`, stop and report the missing repository
-> entrypoint.
-
-The smoke prompt opens and cleans up a draft PR against `main`. It never loads
-the orchestrator or touches `library`.
-
-Keep scheduler credentials out of the `library` PR workflow. Article validation
-intentionally runs on `pull_request` with no scheduler secrets. See
+Never put scheduler secrets into the `library` PR workflow. Validation runs on
+`pull_request` with no secrets. See
 [Publishing and security](../../concepts/publishing-and-security.md).
-
-## Prove it before relying on it
-
-Use [Verify the scheduled runtime](./verify-scheduled-runtime.md) for the
-complete smoke-test boundary and result interpretation.
